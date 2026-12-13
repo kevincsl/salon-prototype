@@ -1,20 +1,93 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<style>body{font-family:sans-serif;background:#fff5f7;margin:0;padding:16px;color:#5b3a42}
-.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 2px 8px #0001}
-button{padding:8px 16px;border:0;border-radius:999px;background:#e75480;color:#fff}
-.st{font-weight:bold}</style></head><body>
-<h1>JuJu 後台（測試版）</h1><div id="list">載入中…</div>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}body{font-family:-apple-system,"Noto Sans TC",sans-serif;background:#faf6f0;margin:0;color:#3d2b2b;padding:16px 16px 90px}
+h1{font-family:Georgia,serif;letter-spacing:3px;font-size:23px;text-align:center}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:14px 0}.tab{flex:none;padding:11px 18px;border-radius:999px;border:1.5px solid #e3d5c8;background:#fff;font-weight:700;font-size:16px;color:#6b4a4a}
+.tab.on{background:#7a2233;color:#fff}
+.card{background:#fff;border:1.5px solid #eadfd2;border-radius:16px;padding:16px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;padding:5px 0;font-size:16px}.row b{color:#7a2233}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+.pending{background:#f7ead2;color:#9a6b1f}.confirmed{background:#e9f2e6;color:#4d7a52}.closed{background:#eee;color:#888}
+button.act{background:#7a2233;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700;margin-top:8px}
+button.ghost{background:#f1e7db;color:#6b4a4a}
+input,select{width:100%;padding:13px;border:1.5px solid #e3d5c8;border-radius:12px;margin:5px 0;font-size:16px;background:#fff}
+label{font-size:14px;color:#8a6d6d}.hidden{display:none}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.stat{background:#fff;border:1.5px solid #eadfd2;border-radius:16px;padding:16px;text-align:center}
+.stat b{display:block;font-size:26px;color:#7a2233}.stat span{font-size:14px;color:#8a6d6d}
+</style></head><body>
+<h1>JUJU NAIL 後台</h1>
+<div class="tabs" id="tabs"></div>
+<section id="tab-bookings"></section>
+<section id="tab-members" class="hidden"></section>
+<section id="tab-services" class="hidden"></section>
+<section id="tab-slots" class="hidden"></section>
+<section id="tab-settings" class="hidden"></section>
 <script>
-var API_URL='https://script.google.com/macros/s/AKfycbyFIFoCpRWlLhOUEC5o5TrowL886giDdw7k_iUwW1o5deJRpdN8gx3l_4SV-JN8B6_F/exec';function api(a,d){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:a,data:d||{},adminKey:sessionStorage.getItem('adminKey')||''})}).then(function(r){return r.json();});}
-function load(){ api('listBookings').then(function(rows){
-  document.getElementById('list').innerHTML=rows.length?rows.map(function(r){
-    return '<div class="card"><b>'+r.date+' '+r.time+'</b> '+r.service+'<br>'+
-    r.customer_name+' '+r.phone+'<br>金額 NT$'+r.amount+' 訂金 NT$'+r.deposit_amount+
-    ' 末五碼 '+(r.deposit_last5||'-')+'<br><span class="st">'+r.status+'</span> '+
-    (r.status==='pending_deposit'?'<button onclick="confirmB(\''+r.booking_id+'\')">確認收到訂金</button>':'')+
-    '</div>'; }).join(''):'尚無預約';
-}); }
-function confirmB(id){ api('confirmDeposit',{bookingId:id}).then(load); }
-if(!sessionStorage.getItem('adminKey'))sessionStorage.setItem('adminKey',prompt('請輸入後台密碼')||'');load();
+var API_URL='https://script.google.com/macros/s/AKfycbyFIFoCpRWlLhOUEC5o5TrowL886giDdw7k_iUwW1o5deJRpdN8gx3l_4SV-JN8B6_F/exec';
+function api(a,d){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},
+body:JSON.stringify({action:a,data:d||{},adminKey:sessionStorage.getItem('adminKey')||''})}).then(function(r){return r.json();});}
+var TABS=[['bookings','預約'],['members','會員'],['services','服務項目'],['slots','開放時段'],['settings','店家設定']];
+if(!sessionStorage.getItem('adminKey'))sessionStorage.setItem('adminKey',prompt('請輸入後台密碼')||'');
+document.getElementById('tabs').innerHTML=TABS.map(function(t,i){
+return '<button class="tab'+(i===0?' on':'')+'" onclick="show(\''+t[0]+'\',this)">'+t[1]+'</button>';}).join('');
+function show(id,btn){TABS.forEach(function(t){document.getElementById('tab-'+t[0]).classList.toggle('hidden',t[0]!==id);});
+document.querySelectorAll('.tab').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');load(id);}
+function denied(el){sessionStorage.removeItem('adminKey');el.innerHTML='<div class="card">密碼錯誤，重新整理再試</div>';}
+function load(id){({bookings:loadBookings,members:loadMembers,services:loadServices,slots:loadSlots,settings:loadSettings}[id])();}
+function loadBookings(){var el=document.getElementById('tab-bookings');el.innerHTML='載入中…';
+api('listBookings').then(function(rows){if(rows.ok===false)return denied(el);
+var pend=rows.filter(function(r){return r.status==='pending_deposit';}).length;
+var conf=rows.filter(function(r){return r.status==='confirmed';}).length;
+el.innerHTML='<div class="stats"><div class="stat"><b>'+rows.length+'</b><span>總預約</span></div>'+
+'<div class="stat"><b>'+pend+'</b><span>待核訂金</span></div><div class="stat"><b>'+conf+'</b><span>已成立</span></div></div><br>'+
+(rows.slice().reverse().map(function(r){
+return '<div class="card"><div class="row"><b>'+r.date+' '+r.time+'</b><span class="tag '+
+(r.status==='confirmed'?'confirmed':'pending')+'">'+(r.status==='confirmed'?'已成立':'待核訂金')+'</span></div>'+
+'<div class="row"><span>'+r.customer_name+'・'+r.phone+'</span><b>'+r.service+'</b></div>'+
+'<div class="row"><span>金額 NT$'+r.amount+'・訂金 NT$'+r.deposit_amount+'・末五碼 '+r.deposit_last5+'</span></div>'+
+(r.addons?'<div class="row"><span>加購：'+r.addons+'</span></div>':'')+
+(r.note?'<div class="row"><span>備註：'+r.note+'</span></div>':'')+
+(r.status!=='confirmed'?'<button class="act" onclick="confirmB(\''+r.booking_id+'\')">確認收到訂金</button>':'')+'</div>';}).join('')||'<div class="card">尚無預約</div>');
+});}
+function confirmB(id){api('confirmDeposit',{bookingId:id}).then(loadBookings);}
+function loadMembers(){var el=document.getElementById('tab-members');el.innerHTML='載入中…';
+api('listMembers').then(function(rows){if(rows.ok===false)return denied(el);
+el.innerHTML='<div class="stats"><div class="stat"><b>'+rows.length+'</b><span>會員數</span></div></div><br>'+
+(rows.map(function(m){return '<div class="card"><div class="row"><b>'+m.name+'</b><span class="tag confirmed">集點 '+(m.points||0)+'</span></div>'+
+'<div class="row"><span>手機 '+m.phone+'</span><span>來店 '+(m.visits||0)+' 次</span></div>'+
+(m.birthday?'<div class="row"><span>生日 '+String(m.birthday).slice(0,10)+'</span></div>':'')+'</div>';}).join('')||'<div class="card">尚無會員</div>');
+});}
+function loadServices(){var el=document.getElementById('tab-services');el.innerHTML='載入中…';
+api('listAllServices').then(function(rows){if(rows.ok===false)return denied(el);
+el.innerHTML=rows.map(function(s,i){return '<div class="card"><div class="row"><b>'+s.name+'</b><span class="tag '+(Number(s.enabled)?'confirmed':'closed')+'">'+s.category+'</span></div>'+
+'<label>價格</label><input id="p'+i+'" type="number" value="'+s.price+'">'+
+'<label>分鐘</label><input id="d'+i+'" type="number" value="'+s.duration_min+'">'+
+'<label>啟用（1開 0關）</label><input id="e'+i+'" type="number" value="'+s.enabled+'">'+
+'<button class="act" onclick="saveSvc('+i+',\''+s.service_id+'\',\''+s.category+'\',\''+s.name+'\')">儲存</button></div>';}).join('');
+});}
+function saveSvc(i,id,cat,name){api('saveService',{service_id:id,category:cat,name:name,
+price:Number(document.getElementById('p'+i).value),duration_min:Number(document.getElementById('d'+i).value),
+enabled:Number(document.getElementById('e'+i).value)}).then(function(){alert('已儲存');});}
+function loadSlots(){var el=document.getElementById('tab-slots');el.innerHTML='載入中…';
+api('listAllSlots').then(function(rows){if(rows.ok===false)return denied(el);
+el.innerHTML='<div class="card"><b>新增時段</b><input id="newDate" type="date"><input id="newTime" type="time" value="10:00">'+
+'<button class="act" onclick="addSlot()">新增</button></div>'+
+rows.map(function(s){return '<div class="card"><div class="row"><b>'+s.date+' '+s.time+'</b>'+
+'<span class="tag '+(s.status==='open'?'confirmed':'closed')+'">'+(s.status==='open'?'開放':'關閉')+'</span></div>'+
+'<button class="act ghost" onclick="toggleSlot(\''+s.date+'\',\''+s.time+'\')">'+(s.status==='open'?'關閉此時段':'重新開放')+'</button></div>';}).join('');
+});}
+function addSlot(){api('addSlot',{date:document.getElementById('newDate').value,time:document.getElementById('newTime').value}).then(loadSlots);}
+function toggleSlot(d,t){api('toggleSlot',{date:d,time:t}).then(loadSlots);}
+var SETKEYS=[['shop_name','店名'],['deposit_amount','訂金金額'],['bank_name','匯款銀行'],['bank_account','匯款帳號'],
+['reminder_hour','提醒時間（時）'],['cancel_free_days','免費改期天數'],['late_no_discount_min','遲到取消優惠（分）'],['late_cancel_min','遲到取消預約（分）']];
+function loadSettings(){var el=document.getElementById('tab-settings');el.innerHTML='載入中…';
+api('bootstrap').then(function(b){var s=b.settings;
+el.innerHTML='<div class="card">'+SETKEYS.map(function(k){
+return '<label>'+k[1]+'</label><input id="set_'+k[0]+'" value="'+(s[k[0]]||'')+'">';}).join('')+
+'<button class="act" onclick="saveSettings()">儲存設定</button></div>';});}
+function saveSettings(){var o={};SETKEYS.forEach(function(k){o[k[0]]=document.getElementById('set_'+k[0]).value;});
+api('saveSettings',o).then(function(r){alert(r.ok?'已儲存':'儲存失敗');});}
+loadBookings();
 </script></body></html>
