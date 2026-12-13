@@ -1,68 +1,129 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<style>body{font-family:-apple-system,"Noto Sans TC",sans-serif;background:#fff5f7;margin:0;padding:20px 16px 110px;color:#4a2c35;font-size:18px;line-height:1.5}
-h1{font-size:26px;margin:4px 0 18px}
-.card{background:#fff;border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px #0001}
-.card b{font-size:20px;display:block;margin-bottom:14px}
-#services,#slots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.svc,.slot{border:2px solid #f0c4d2;border-radius:16px;padding:16px 12px;cursor:pointer;background:#fff;text-align:center;font-size:18px;font-weight:600}
-.svc small{display:block;font-size:15px;color:#a06a78;font-weight:400;margin-top:4px}
-.slot{font-size:17px;padding:18px 8px}
-.sel{background:#e75480;color:#fff;border-color:#e75480}
-.sel small{color:#ffd9e5}
-#total{margin-top:14px;font-size:17px;color:#b03a5b;font-weight:600}
-input{width:100%;padding:16px;border:2px solid #f0c4d2;border-radius:14px;margin:7px 0;box-sizing:border-box;font-size:18px}
-button{position:fixed;left:16px;right:16px;bottom:20px;padding:20px;border:0;border-radius:999px;background:#e75480;color:#fff;font-size:21px;font-weight:700;box-shadow:0 6px 20px #e7548066}
-#msg{font-size:17px;font-weight:600}</style></head><body>
-<h1>JUJU NAIL 線上預約（測試版）</h1>
-<div class="card"><b>1. 選項目</b><div id="services"></div><div id="total"></div></div>
-<div class="card"><b>2. 選時段</b><div id="slots"></div></div>
-<div class="card"><b>3. 你的資料</b>
-<input id="name" placeholder="姓名或暱稱"><input id="phone" placeholder="手機">
+<style>
+*{box-sizing:border-box}body{font-family:-apple-system,"Noto Sans TC",sans-serif;background:#faf6f0;margin:0;color:#3d2b2b;padding-bottom:120px}
+header{text-align:center;padding:22px 16px 6px}header .logo{font-family:Georgia,serif;letter-spacing:4px;font-size:24px;font-weight:700}
+header .sub{color:#9a7b7b;font-size:14px;margin-top:4px}
+.steps{display:flex;gap:8px;justify-content:center;margin:16px 0 4px}.steps i{width:44px;height:6px;border-radius:3px;background:#e8dcd2}.steps i.on{background:#7a2233}
+main{padding:14px 16px}h2{font-family:Georgia,"Noto Serif TC",serif;font-size:25px;margin:10px 0 16px}
+.tabs{display:flex;gap:10px;margin-bottom:16px}.tab{flex:1;padding:13px;border-radius:999px;border:1.5px solid #e3d5c8;background:#fff;font-size:17px;font-weight:600;color:#6b4a4a}
+.tab.on{background:#7a2233;color:#fff;border-color:#7a2233}
+.svc{background:#fff;border:1.5px solid #eadfd2;border-radius:18px;padding:20px;margin-bottom:14px;position:relative}
+.svc.sel{border-color:#7a2233;background:#fdf3f3}
+.svc .name{font-size:21px;font-weight:700}.svc .meta{color:#8a6d6d;margin-top:6px;font-size:16px}
+.badge{display:inline-block;background:#e9f2e6;color:#4d7a52;border-radius:999px;padding:3px 10px;font-size:13px;margin-left:8px;vertical-align:2px}
+.badge.warn{background:#f7ead2;color:#9a6b1f}
+.radio{position:absolute;right:20px;top:22px;width:30px;height:30px;border-radius:50%;border:2px solid #e3d5c8}
+.sel .radio{background:#7a2233;border-color:#7a2233;color:#fff;text-align:center;line-height:28px;font-size:17px}
+.addon{background:#fff;border:1.5px solid #eadfd2;border-radius:18px;padding:18px 20px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.addon .name{font-size:19px;font-weight:700}.addon .meta{color:#8a6d6d;font-size:15px;margin-top:4px}
+.qty{display:flex;align-items:center;gap:14px}.qty button{width:44px;height:44px;border-radius:50%;border:0;font-size:22px;background:#f1e7db;color:#6b4a4a}
+.qty button.plus{background:#7a2233;color:#fff}.qty span{font-size:19px;font-weight:700;min-width:20px;text-align:center}
+.dates{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}
+.date{min-width:82px;text-align:center;background:#fff;border:1.5px solid #eadfd2;border-radius:18px;padding:14px 6px}
+.date.sel{background:#7a2233;color:#fff;border-color:#7a2233}.date .d{font-size:28px;font-weight:800}.date .m,.date .w{font-size:14px;opacity:.75}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.slot{background:#fff;border:1.5px solid #eadfd2;border-radius:16px;padding:18px;text-align:center;font-size:19px;font-weight:700}
+.slot.sel{background:#7a2233;color:#fff}
+.card{background:#fff;border:1.5px solid #eadfd2;border-radius:18px;padding:20px;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;padding:9px 0;font-size:17px}.row b{color:#7a2233}
+input,textarea{width:100%;padding:16px;border:1.5px solid #e3d5c8;border-radius:14px;margin:7px 0;font-size:18px;background:#fff}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fffdf9;border-top:1px solid #eadfd2;padding:14px 16px 26px;display:flex;align-items:center;gap:14px}
+footer .sum{flex:1;font-size:15px;color:#8a6d6d}footer .sum b{display:block;font-size:24px;color:#7a2233}
+footer button{background:#7a2233;color:#fff;border:0;border-radius:16px;padding:18px 26px;font-size:19px;font-weight:700}
+#msg{text-align:center;color:#7a2233;font-weight:600;padding:0 16px}
+.hidden{display:none}.note{color:#8a6d6d;font-size:15px}
+</style></head><body>
+<header><div class="logo">JUJU NAIL</div><div class="sub">台中北屯・線上預約</div>
+<div class="steps"><i id="s1" class="on"></i><i id="s2"></i><i id="s3"></i></div></header>
+<main>
+<section id="step1"><h2>步驟 1：選擇美甲服務項目</h2>
+<div class="tabs" id="tabs"></div><div id="services"></div>
+<h2 style="font-size:20px">其他加購項目（選填）</h2><div id="addons"></div></section>
+<section id="step2" class="hidden"><h2>步驟 2：選擇預約日期與時段</h2>
+<div class="dates" id="dates"></div><div class="slots" id="slots"></div></section>
+<section id="step3" class="hidden"><h2>步驟 3：訂金驗證與確認送出</h2>
+<div class="card" id="summary"></div>
+<div class="card"><b id="depositTitle" style="font-size:19px"></b>
+<p class="note">轉帳後填寫末五碼保留時段；預約日前 3 天可免費改期一次，當日取消或無故未到恕不退還訂金。</p>
+<input id="name" placeholder="姓名或暱稱"><input id="phone" placeholder="手機" inputmode="tel">
 <input id="birthday" placeholder="生日（選填，壽星禮遇）">
-<input id="last5" placeholder="訂金匯款末五碼">
-<input id="note" placeholder="款式備註（選填）"></div>
-<button onclick="submit()">送出預約</button><p id="msg"></p>
+<input id="last5" placeholder="匯款帳號末五碼" inputmode="numeric">
+<textarea id="note" placeholder="款式備註（選填）" rows="2"></textarea></div></section>
+<p id="msg"></p></main>
+<footer><div class="sum"><span id="sumTime">預估 0 分鐘</span><b id="sumPrice">NT$0</b></div>
+<button id="nextBtn" onclick="next()">下一步：選時段</button></footer>
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbyFIFoCpRWlLhOUEC5o5TrowL886giDdw7k_iUwW1o5deJRpdN8gx3l_4SV-JN8B6_F/exec';
-function api(action,data){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:action,data:data||{}})}).then(function(r){return r.json();});}
-var LIFF_ID='2013160355-DMBwLE50', lineUserId='', selSvc=null, selSlot=null, boot=null;
+function api(a,d){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:a,data:d||{}})}).then(function(r){return r.json();});}
+var LIFF_ID='2013160355-DMBwLE50',lineUserId='',boot=null,step=1,cat='基本',selSvc=null,selDate=null,selSlot=null,addonQty={};
 liff.init({liffId:LIFF_ID}).then(function(){
-  if(!liff.isLoggedIn()){ liff.login({redirectUri:location.href}); return null; }
+  if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return null;}
   return liff.getProfile();
-}).then(function(p){
-  if(p){ lineUserId=p.userId; document.getElementById('msg').textContent='LINE 身分已連結'; }
-}).catch(function(e){
-  document.getElementById('msg').textContent='LINE 身分連結失敗：'+(e&&e.message?e.message:e);
-});
-api('bootstrap').then(function(b){ boot=b; render(); }).catch(function(e){ msg('資料載入失敗：'+e.message); });
-function render(){
-  document.getElementById('services').innerHTML=boot.services.map(function(s,i){
-    return '<div class="svc" onclick="pickSvc('+i+',this)">'+s.name+'<small>NT$'+s.price+'・'+s.duration_min+'分鐘</small></div>';
-  }).join('');
-  document.getElementById('slots').innerHTML=boot.slots.length?boot.slots.map(function(s,i){
-    return '<div class="slot" onclick="pickSlot('+i+',this)">'+s.date.slice(5).replace('-','/')+'<br>'+s.time+'</div>';
-  }).join(''):'目前沒有開放時段';
+}).then(function(p){if(p)lineUserId=p.userId;}).catch(function(){});
+api('bootstrap').then(function(b){boot=b;renderTabs();renderServices();renderAddons();renderDates();})
+.catch(function(e){msg('資料載入失敗，請重新整理');});
+function cats(){var c=[];boot.services.forEach(function(s){if(s.category!=='加購'&&c.indexOf(s.category)<0)c.push(s.category);});return c;}
+function renderTabs(){document.getElementById('tabs').innerHTML=cats().map(function(c){
+  return '<button class="tab'+(c===cat?' on':'')+'" onclick="cat=\''+c+'\';renderTabs();renderServices()">'+c+'</button>';}).join('');}
+function renderServices(){document.getElementById('services').innerHTML=boot.services
+  .filter(function(s){return s.category===cat;}).map(function(s){
+  var i=boot.services.indexOf(s);
+  return '<div class="svc'+(selSvc===s?' sel':'')+'" onclick="pickSvc('+i+')"><div class="radio">'+(selSvc===s?'✓':'')+'</div>'+
+  '<span class="name">'+s.name+'</span>'+(s.category==='基本'?'<span class="badge">含0元前置/建構</span>':'')+
+  (s.note?'<span class="badge warn">'+s.note+'</span>':'')+
+  '<div class="meta">'+s.duration_min+' 分鐘・NT$'+s.price+(s.name==='造型'?'起':'')+'</div></div>';}).join('');}
+function pickSvc(i){selSvc=boot.services[i];renderServices();updateSum();}
+function renderAddons(){document.getElementById('addons').innerHTML=boot.services
+  .filter(function(s){return s.category==='加購';}).map(function(s){
+  var q=addonQty[s.service_id]||0;
+  return '<div class="addon"><div><div class="name">'+s.name+'</div><div class="meta">+'+s.duration_min+' 分鐘 / NT$'+s.price+'</div></div>'+
+  '<div class="qty"><button onclick="chgAddon(\''+s.service_id+'\',-1)">−</button><span>'+q+'</span>'+
+  '<button class="plus" onclick="chgAddon(\''+s.service_id+'\',1)">+</button></div></div>';}).join('');}
+function chgAddon(id,d){addonQty[id]=Math.max(0,Math.min(10,(addonQty[id]||0)+d));renderAddons();updateSum();}
+function totals(){var t=selSvc?Number(selSvc.duration_min):0,p=selSvc?Number(selSvc.price):0;
+  boot.services.forEach(function(s){var q=addonQty[s.service_id]||0;t+=q*Number(s.duration_min);p+=q*Number(s.price);});
+  return{time:t,price:p};}
+function updateSum(){var t=totals();document.getElementById('sumTime').textContent='預估 '+t.time+' 分鐘';
+  document.getElementById('sumPrice').textContent='NT$'+t.price;}
+function renderDates(){var ds=[];boot.slots.forEach(function(s){if(ds.indexOf(s.date)<0)ds.push(s.date);});
+  if(!selDate&&ds.length)selDate=ds[0];
+  document.getElementById('dates').innerHTML=ds.map(function(d){var p=d.split('-');
+    var w='週'+'日一二三四五六'[new Date(d+'T12:00:00').getDay()];
+    return '<div class="date'+(d===selDate?' sel':'')+'" onclick="selDate=\''+d+'\';selSlot=null;renderDates()">'+
+    '<div class="m">'+Number(p[1])+'月</div><div class="d">'+Number(p[2])+'</div><div class="w">'+w+'</div></div>';}).join('');
+  document.getElementById('slots').innerHTML=boot.slots.filter(function(s){return s.date===selDate;})
+    .map(function(s){return '<div class="slot'+(selSlot&&selSlot.time===s.time?' sel':'')+
+    '" onclick="selSlot={date:\''+s.date+'\',time:\''+s.time+'\'};renderDates()">'+s.time+'</div>';}).join('');}
+function next(){
+  if(step===1){if(!selSvc){msg('請先選服務項目');return;}go(2);}
+  else if(step===2){if(!selSlot){msg('請先選時段');return;}renderSummary();go(3);}
+  else submit();
 }
-function pickSvc(i,el){ selSvc=boot.services[i];
-  document.querySelectorAll('.svc').forEach(function(e){e.classList.remove('sel')});
-  el.classList.add('sel');
-  document.getElementById('total').textContent='訂金 NT$'+boot.settings.deposit_amount+'，轉帳後填末五碼'; }
-function pickSlot(i,el){ selSlot=boot.slots[i];
-  document.querySelectorAll('.slot').forEach(function(e){e.classList.remove('sel')});
-  el.classList.add('sel'); }
-function submit(){
-  if(!selSvc||!selSlot){ msg('請先選項目和時段'); return; }
-  var b={name:v('name'),phone:v('phone'),birthday:v('birthday'),depositLast5:v('last5'),
-    note:v('note'),lineUserId:lineUserId,service:selSvc.name,addons:'',
-    date:selSlot.date,time:selSlot.time,duration:selSvc.duration_min,
-    amount:selSvc.price,depositAmount:boot.settings.deposit_amount};
-  if(!b.name||!b.phone){ msg('姓名和手機必填'); return; }
-  api('createBooking',b).then(function(r){
-    msg(r.ok?'預約已送出！訂金核對後會通知你。編號 '+r.bookingId:r.error);
-  }).catch(function(e){ msg('送出失敗：'+e.message); });
-}
-function v(id){ return document.getElementById(id).value.trim(); }
-function msg(t){ document.getElementById('msg').textContent=t; }
+function go(n){step=n;[1,2,3].forEach(function(i){
+  document.getElementById('step'+i).classList.toggle('hidden',i!==n);
+  document.getElementById('s'+i).classList.toggle('on',i<=n);});
+  document.getElementById('nextBtn').textContent=n===1?'下一步：選時段':n===2?'下一步：確認預約':'確認送出預約';
+  window.scrollTo(0,0);msg('');}
+function renderSummary(){var t=totals();
+  document.getElementById('depositTitle').textContent='新客須預付訂金 NT$'+boot.settings.deposit_amount;
+  document.getElementById('summary').innerHTML=
+  '<div class="row"><span>預約時間</span><b>'+selSlot.date+' '+selSlot.time+'</b></div>'+
+  '<div class="row"><span>服務項目</span><b>'+selSvc.name+'</b></div>'+
+  '<div class="row"><span>預估時間 / 金額</span><b>'+t.time+' 分鐘・NT$'+t.price+'</b></div>';}
+function submit(){var name=v('name'),phone=v('phone');
+  if(!name||!phone){msg('姓名和手機必填');return;}
+  var t=totals(),adds=boot.services.filter(function(s){return addonQty[s.service_id];})
+    .map(function(s){return s.name+'x'+addonQty[s.service_id];}).join('、');
+  api('createBooking',{name:name,phone:phone,birthday:v('birthday'),depositLast5:v('last5'),
+    note:v('note'),lineUserId:lineUserId,service:selSvc.name,addons:adds,
+    date:selSlot.date,time:selSlot.time,duration:t.time,amount:t.price,
+    depositAmount:boot.settings.deposit_amount}).then(function(r){
+    msg(r.ok?'預約時段已保留，等待訂金核帳。編號 '+r.bookingId:r.error);
+    if(r.ok)document.getElementById('nextBtn').textContent='已送出';
+  }).catch(function(){msg('送出失敗，請再試一次');});}
+function v(id){return document.getElementById(id).value.trim();}
+function msg(t){document.getElementById('msg').textContent=t;}
 </script></body></html>
