@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<style>body{font-family:sans-serif;background:#fff5f7;margin:0;padding:16px;color:#5b3a42}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 2px 8px #0001}
+button{padding:8px 16px;border:0;border-radius:999px;background:#e75480;color:#fff}
+.st{font-weight:bold}</style></head><body>
+<h1>JuJu 後台（測試版）</h1><div id="list">載入中…</div>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyFIFoCpRWlLhOUEC5o5TrowL886giDdw7k_iUwW1o5deJRpdN8gx3l_4SV-JN8B6_F/exec';function api(a,d){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:a,data:d||{}})}).then(function(r){return r.json();});}
+function load(){ api('listBookings').then(function(rows){
+  document.getElementById('list').innerHTML=rows.length?rows.map(function(r){
+    return '<div class="card"><b>'+r.date+' '+r.time+'</b> '+r.service+'<br>'+
+    r.customer_name+' '+r.phone+'<br>金額 NT$'+r.amount+' 訂金 NT$'+r.deposit_amount+
+    ' 末五碼 '+(r.deposit_last5||'-')+'<br><span class="st">'+r.status+'</span> '+
+    (r.status==='pending_deposit'?'<button onclick="confirmB(\''+r.booking_id+'\')">確認收到訂金</button>':'')+
+    '</div>'; }).join(''):'尚無預約';
+}); }
+function confirmB(id){ api('confirmDeposit',{bookingId:id}).then(load); }
+load();
+</script></body></html>

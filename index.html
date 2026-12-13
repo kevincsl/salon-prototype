@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+body{font-family:sans-serif;background:#fff5f7;margin:0;padding:16px;color:#5b3a42}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px #0001}
+h1{font-size:20px}.svc,.slot{display:inline-block;border:1px solid #e8b4c4;border-radius:999px;
+padding:8px 14px;margin:4px;cursor:pointer;background:#fff}
+.sel{background:#e75480;color:#fff;border-color:#e75480}
+input{width:100%;padding:10px;border:1px solid #e8b4c4;border-radius:10px;margin:6px 0;box-sizing:border-box}
+button{width:100%;padding:14px;border:0;border-radius:999px;background:#e75480;color:#fff;font-size:16px}
+</style></head><body>
+<h1>JUJU NAIL 線上預約（測試版）</h1>
+<div class="card"><b>1. 選項目</b><div id="services"></div><div id="total"></div></div>
+<div class="card"><b>2. 選時段</b><div id="slots"></div></div>
+<div class="card"><b>3. 你的資料</b>
+<input id="name" placeholder="姓名或暱稱"><input id="phone" placeholder="手機">
+<input id="birthday" placeholder="生日（選填，壽星禮遇）">
+<input id="last5" placeholder="訂金匯款末五碼">
+<input id="note" placeholder="款式備註（選填）"></div>
+<button onclick="submit()">送出預約</button><p id="msg"></p>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyFIFoCpRWlLhOUEC5o5TrowL886giDdw7k_iUwW1o5deJRpdN8gx3l_4SV-JN8B6_F/exec';
+function api(action,data){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:action,data:data||{}})}).then(function(r){return r.json();});}
+var LIFF_ID='2013160355-DMBwLE50', lineUserId='', selSvc=null, selSlot=null, boot=null;
+liff.init({liffId:LIFF_ID}).then(function(){
+  if(!liff.isLoggedIn()){ liff.login({redirectUri:location.href}); return null; }
+  return liff.getProfile();
+}).then(function(p){
+  if(p){ lineUserId=p.userId; document.getElementById('msg').textContent='LINE 身分已連結'; }
+}).catch(function(e){
+  document.getElementById('msg').textContent='LINE 身分連結失敗：'+(e&&e.message?e.message:e);
+});
+api('bootstrap').then(function(b){ boot=b; render(); }).catch(function(e){ msg('資料載入失敗：'+e.message); });
+function render(){
+  document.getElementById('services').innerHTML=boot.services.map(function(s,i){
+    return '<span class="svc" onclick="pickSvc('+i+',this)">'+s.name+' NT$'+s.price+' / '+s.duration_min+'分</span>';
+  }).join('');
+  document.getElementById('slots').innerHTML=boot.slots.length?boot.slots.map(function(s,i){
+    return '<span class="slot" onclick="pickSlot('+i+',this)">'+s.date+' '+s.time+'</span>';
+  }).join(''):'目前沒有開放時段';
+}
+function pickSvc(i,el){ selSvc=boot.services[i];
+  document.querySelectorAll('.svc').forEach(function(e){e.classList.remove('sel')});
+  el.classList.add('sel');
+  document.getElementById('total').textContent='訂金 NT$'+boot.settings.deposit_amount+'，轉帳後填末五碼'; }
+function pickSlot(i,el){ selSlot=boot.slots[i];
+  document.querySelectorAll('.slot').forEach(function(e){e.classList.remove('sel')});
+  el.classList.add('sel'); }
+function submit(){
+  if(!selSvc||!selSlot){ msg('請先選項目和時段'); return; }
+  var b={name:v('name'),phone:v('phone'),birthday:v('birthday'),depositLast5:v('last5'),
+    note:v('note'),lineUserId:lineUserId,service:selSvc.name,addons:'',
+    date:selSlot.date,time:selSlot.time,duration:selSvc.duration_min,
+    amount:selSvc.price,depositAmount:boot.settings.deposit_amount};
+  if(!b.name||!b.phone){ msg('姓名和手機必填'); return; }
+  api('createBooking',b).then(function(r){
+    msg(r.ok?'預約已送出！訂金核對後會通知你。編號 '+r.bookingId:r.error);
+  }).catch(function(e){ msg('送出失敗：'+e.message); });
+}
+function v(id){ return document.getElementById(id).value.trim(); }
+function msg(t){ document.getElementById('msg').textContent=t; }
+</script></body></html>
