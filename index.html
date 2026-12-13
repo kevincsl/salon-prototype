@@ -39,6 +39,11 @@ footer button{background:#7a2233;color:#fff;border:0;border-radius:16px;padding:
 <header><div class="logo">JUJU NAIL</div><div class="sub">台中北屯・線上預約</div>
 <div class="steps"><i id="s1" class="on"></i><i id="s2"></i><i id="s3"></i></div></header>
 <main>
+<section id="member" class="hidden"><h2>會員驗證</h2>
+<div class="card"><p class="note">第一次預約請先註冊會員，之後進來系統會自動認得你。</p>
+<input id="mName" placeholder="姓名或暱稱"><input id="mPhone" placeholder="手機" inputmode="tel">
+<input id="mBirthday" placeholder="生日（選填，壽星禮遇）">
+<button onclick="register()" style="width:100%;padding:18px;border:0;border-radius:16px;background:#7a2233;color:#fff;font-size:19px;font-weight:700;margin-top:10px">註冊並開始預約</button></div></section>
 <section id="step1"><h2>步驟 1：選擇美甲服務項目</h2>
 <div class="tabs" id="tabs"></div><div id="services"></div>
 <h2 style="font-size:20px">其他加購項目（選填）</h2><div id="addons"></div></section>
@@ -64,7 +69,24 @@ var LIFF_ID='2013160355-DMBwLE50',lineUserId='',boot=null,step=1,cat='基本',se
 liff.init({liffId:LIFF_ID}).then(function(){
   if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return null;}
   return liff.getProfile();
-}).then(function(p){if(p)lineUserId=p.userId;}).catch(function(){});
+}).then(function(p){if(p){lineUserId=p.userId;checkMember();}}).catch(function(){});
+var member=null;
+function checkMember(){api('getMember',{lineUserId:lineUserId}).then(function(m){
+  if(m.found){member=m;document.querySelector('header .sub').textContent='歡迎回來，'+m.name+'（集點 '+m.points+' 點）';
+    document.getElementById('name').value=m.name;document.getElementById('phone').value=m.phone;
+    document.getElementById('birthday').value=m.birthday||'';}
+  else{document.getElementById('member').classList.remove('hidden');
+    document.getElementById('step1').classList.add('hidden');}
+}).catch(function(){});}
+function register(){var name=v('mName'),phone=v('mPhone');
+  if(!name||!phone){msg('姓名和手機必填');return;}
+  api('registerMember',{name:name,phone:phone,birthday:v('mBirthday'),lineUserId:lineUserId})
+  .then(function(r){member=r.member;
+    document.getElementById('name').value=name;document.getElementById('phone').value=phone;
+    document.getElementById('birthday').value=v('mBirthday');
+    document.getElementById('member').classList.add('hidden');go(1);
+    document.querySelector('header .sub').textContent='歡迎，'+name;msg('註冊完成，開始預約吧');
+  }).catch(function(){msg('註冊失敗，請再試一次');});}
 api('bootstrap').then(function(b){boot=b;renderTabs();renderServices();renderAddons();renderDates();})
 .catch(function(e){msg('資料載入失敗，請重新整理');});
 function cats(){var c=[];boot.services.forEach(function(s){if(s.category!=='加購'&&c.indexOf(s.category)<0)c.push(s.category);});return c;}
