@@ -1,15 +1,20 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<style>
-body{font-family:sans-serif;background:#fff5f7;margin:0;padding:16px;color:#5b3a42}
-.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px #0001}
-h1{font-size:20px}.svc,.slot{display:inline-block;border:1px solid #e8b4c4;border-radius:999px;
-padding:8px 14px;margin:4px;cursor:pointer;background:#fff}
+<style>body{font-family:-apple-system,"Noto Sans TC",sans-serif;background:#fff5f7;margin:0;padding:20px 16px 110px;color:#4a2c35;font-size:18px;line-height:1.5}
+h1{font-size:26px;margin:4px 0 18px}
+.card{background:#fff;border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px #0001}
+.card b{font-size:20px;display:block;margin-bottom:14px}
+#services,#slots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.svc,.slot{border:2px solid #f0c4d2;border-radius:16px;padding:16px 12px;cursor:pointer;background:#fff;text-align:center;font-size:18px;font-weight:600}
+.svc small{display:block;font-size:15px;color:#a06a78;font-weight:400;margin-top:4px}
+.slot{font-size:17px;padding:18px 8px}
 .sel{background:#e75480;color:#fff;border-color:#e75480}
-input{width:100%;padding:10px;border:1px solid #e8b4c4;border-radius:10px;margin:6px 0;box-sizing:border-box}
-button{width:100%;padding:14px;border:0;border-radius:999px;background:#e75480;color:#fff;font-size:16px}
-</style></head><body>
+.sel small{color:#ffd9e5}
+#total{margin-top:14px;font-size:17px;color:#b03a5b;font-weight:600}
+input{width:100%;padding:16px;border:2px solid #f0c4d2;border-radius:14px;margin:7px 0;box-sizing:border-box;font-size:18px}
+button{position:fixed;left:16px;right:16px;bottom:20px;padding:20px;border:0;border-radius:999px;background:#e75480;color:#fff;font-size:21px;font-weight:700;box-shadow:0 6px 20px #e7548066}
+#msg{font-size:17px;font-weight:600}</style></head><body>
 <h1>JUJU NAIL 線上預約（測試版）</h1>
 <div class="card"><b>1. 選項目</b><div id="services"></div><div id="total"></div></div>
 <div class="card"><b>2. 選時段</b><div id="slots"></div></div>
@@ -34,10 +39,10 @@ liff.init({liffId:LIFF_ID}).then(function(){
 api('bootstrap').then(function(b){ boot=b; render(); }).catch(function(e){ msg('資料載入失敗：'+e.message); });
 function render(){
   document.getElementById('services').innerHTML=boot.services.map(function(s,i){
-    return '<span class="svc" onclick="pickSvc('+i+',this)">'+s.name+' NT$'+s.price+' / '+s.duration_min+'分</span>';
+    return '<div class="svc" onclick="pickSvc('+i+',this)">'+s.name+'<small>NT$'+s.price+'・'+s.duration_min+'分鐘</small></div>';
   }).join('');
   document.getElementById('slots').innerHTML=boot.slots.length?boot.slots.map(function(s,i){
-    return '<span class="slot" onclick="pickSlot('+i+',this)">'+s.date+' '+s.time+'</span>';
+    return '<div class="slot" onclick="pickSlot('+i+',this)">'+s.date.slice(5).replace('-','/')+'<br>'+s.time+'</div>';
   }).join(''):'目前沒有開放時段';
 }
 function pickSvc(i,el){ selSvc=boot.services[i];
