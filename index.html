@@ -47,7 +47,9 @@ footer button{background:#7a2233;color:#fff;border:0;border-radius:16px;padding:
 <section id="step3" class="hidden"><h2>步驟 3：訂金驗證與確認送出</h2>
 <div class="card" id="summary"></div>
 <div class="card"><b id="depositTitle" style="font-size:19px"></b>
-<p class="note">轉帳後填寫末五碼保留時段；預約日前 3 天可免費改期一次，當日取消或無故未到恕不退還訂金。</p>
+<div class="row"><span>匯款銀行</span><b id="bankName"></b></div>
+<div class="row"><span>轉帳帳號</span><span><b id="bankAcct"></b> <button type="button" onclick="copyAcct()" style="border:0;background:#f7e3e3;color:#7a2233;border-radius:8px;padding:6px 12px;font-weight:700">複製</button></span></div>
+<label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:16px;line-height:1.5"><input type="checkbox" id="agree" style="width:26px;height:26px;flex:none">我了解新客須預付訂金並填寫末五碼保留時段；預約日前 3 天可免費改期一次，當日取消或無故未到恕不退還訂金。</label>
 <input id="name" placeholder="姓名或暱稱"><input id="phone" placeholder="手機" inputmode="tel">
 <input id="birthday" placeholder="生日（選填，壽星禮遇）">
 <input id="last5" placeholder="匯款帳號末五碼" inputmode="numeric">
@@ -108,12 +110,17 @@ function go(n){step=n;[1,2,3].forEach(function(i){
   document.getElementById('nextBtn').textContent=n===1?'下一步：選時段':n===2?'下一步：確認預約':'確認送出預約';
   window.scrollTo(0,0);msg('');}
 function renderSummary(){var t=totals();
-  document.getElementById('depositTitle').textContent='新客須預付訂金 NT$'+boot.settings.deposit_amount;
+  document.getElementById('depositTitle').textContent='🔒 新客須預付訂金 NT$'+boot.settings.deposit_amount;
+  document.getElementById('bankName').textContent=boot.settings.bank_name||'';
+  document.getElementById('bankAcct').textContent=boot.settings.bank_account||'';
   document.getElementById('summary').innerHTML=
   '<div class="row"><span>預約時間</span><b>'+selSlot.date+' '+selSlot.time+'</b></div>'+
   '<div class="row"><span>服務項目</span><b>'+selSvc.name+'</b></div>'+
   '<div class="row"><span>預估時間 / 金額</span><b>'+t.time+' 分鐘・NT$'+t.price+'</b></div>';}
+function copyAcct(){navigator.clipboard&&navigator.clipboard.writeText(boot.settings.bank_account||'');msg('帳號已複製');}
 function submit(){var name=v('name'),phone=v('phone');
+  if(!document.getElementById('agree').checked){msg('請勾選同意訂金規則');return;}
+  if(v('last5').length!==5){msg('請填匯款末五碼');return;}
   if(!name||!phone){msg('姓名和手機必填');return;}
   var t=totals(),adds=boot.services.filter(function(s){return addonQty[s.service_id];})
     .map(function(s){return s.name+'x'+addonQty[s.service_id];}).join('、');
