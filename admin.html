@@ -144,6 +144,10 @@ el.innerHTML='<div class="stats"><div class="stat"><b>'+rows.length+'</b><span>�
 '<button class="act ghost" onclick="saveNote(\''+m.customer_id+'\')">儲存備註</button> '+
 '<button class="act ghost" onclick="history(\''+m.phone+'\',this)">消費紀錄</button><div></div></div>';}).join('')||'<div class="card">尚無會員</div>');
 });}
+function importMembers(){var lines=document.getElementById('impCsv').value.trim().split(/\n+/);
+var list=lines.map(function(l){var p=l.split(/[,\t]/);return{name:(p[0]||'').trim(),phone:(p[1]||'').trim(),
+birthday:(p[2]||'').trim(),points:Number(p[3])||0};}).filter(function(m){return m.phone;});
+api('importMembers',{list:list}).then(function(r){alert('匯入 '+r.added+' 位，跳過重複 '+r.skipped+' 位');loadMembers();});}
 function saveNote(id){api('saveMemberNote',{customerId:id,tags:document.getElementById('tag_'+id).value,
 note:document.getElementById('note_'+id).value}).then(function(){alert('已儲存');});}
 function history(phone,btn){api('memberHistory',{phone:phone}).then(function(rows){
