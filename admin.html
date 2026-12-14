@@ -87,6 +87,8 @@ el.innerHTML='<div class="card"><div style="display:flex;justify-content:space-b
 function genSlots(){api('generateSlots',{date:calDate}).then(function(r){alert('已產生 '+r.added+' 個時段');loadCalendar();});}
 function toggleSlotCal(d,t){api('toggleSlot',{date:d,time:t}).then(loadCalendar);}
 function addSlotCal(){api('addSlot',{date:calDate,time:document.getElementById('calNewTime').value}).then(loadCalendar);}
+function endTime(t,dur){var p=t.split(':'),m=Number(p[0])*60+Number(p[1])+(Number(dur)||0);
+return ('0'+Math.floor(m/60)%24).slice(-2)+':'+('0'+m%60).slice(-2);}
 function loadBookings(){var el=document.getElementById('tab-bookings');el.innerHTML='載入中…';
 api('listBookings').then(function(rows){if(rows.ok===false)return denied(el);
 var pend=rows.filter(function(r){return r.status==='pending_deposit';}).length;
