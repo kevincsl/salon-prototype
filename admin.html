@@ -31,7 +31,7 @@ label{font-size:14px;color:#8a6d6d}.hidden{display:none}
 var API_URL='https://script.google.com/macros/s/AKfycbyFIFoCpRWlLhOUEC5o5TrowL886giDdw7k_iUwW1o5deJRpdN8gx3l_4SV-JN8B6_F/exec';
 function api(a,d){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},
 body:JSON.stringify({action:a,data:d||{},adminKey:sessionStorage.getItem('adminKey')||''})}).then(function(r){return r.json();});}
-var TABS=[['calendar','日曆'],['bookings','預約'],['members','會員'],['report','報表'],['coupons','票券'],['services','服務項目'],['slots','開放時段'],['settings','店家設定']];
+var TABS=[['calendar','日曆'],['bookings','預約'],['members','會員'],['report','報表'],['coupons','票券'],['services','服務項目'],['settings','店家設定']];
 if(!sessionStorage.getItem('adminKey'))sessionStorage.setItem('adminKey',prompt('請輸入後台密碼')||'');
 document.getElementById('tabs').innerHTML=TABS.map(function(t,i){
 return '<button class="tab'+(i===0?' on':'')+'" onclick="show(\''+t[0]+'\',this)">'+t[1]+'</button>';}).join('');
@@ -69,7 +69,9 @@ return '<div class="card" style="display:flex;gap:14px;align-items:center">'+
 (r?'<b>'+r.customer_name+'</b>・'+r.service+' <span class="tag '+(r.status==='confirmed'?'confirmed':r.status==='completed'?'confirmed':'pending')+'">'+
 ({pending_deposit:'待核訂金',confirmed:'已成立',completed:'已完成',cancelled:'取消',no_show:'未到'}[r.status]||r.status)+'</span>'+
 '<div style="color:#8a6d6d;font-size:14px">'+r.phone+'・NT$'+r.amount+'</div>'
-:'<span style="color:#8a6d6d">'+(x.slot&&x.slot.status==='open'?'開放預約中':'已關閉')+'</span>')+
+:'<span style="color:#8a6d6d">'+(x.slot&&x.slot.status==='open'?'開放預約中':'已關閉')+'</span> '+
+'<button class="act ghost" style="padding:8px 14px" onclick="toggleSlotCal(\''+calDate+'\',\''+t+'\')">'+
+(x.slot&&x.slot.status==='open'?'關閉':'開放')+'</button>')+
 '</div></div>';}).join('')||'<div class="card">這天沒有時段</div>';
 el.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center">'+
 '<button class="act ghost" onclick="calMonth.setMonth(calMonth.getMonth()-1);renderCal()">‹ 上月</button>'+
@@ -78,7 +80,11 @@ el.innerHTML='<div class="card"><div style="display:flex;justify-content:space-b
 '<div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;color:#8a6d6d;margin-top:10px">'+
 '日一二三四五六'.split('').map(function(w){return '<div>'+w+'</div>';}).join('')+'</div>'+
 '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">'+cells+'</div></div>'+
-'<h3 style="margin:16px 4px 10px">'+calDate+' 時段</h3>'+timeline;}
+'<h3 style="margin:16px 4px 10px">'+calDate+' 時段</h3>'+timeline+
+'<div class="card"><b>新增時段</b><input id="calNewTime" type="time" value="10:00">'+
+'<button class="act" onclick="addSlotCal()">新增到這天</button></div>';}
+function toggleSlotCal(d,t){api('toggleSlot',{date:d,time:t}).then(loadCalendar);}
+function addSlotCal(){api('addSlot',{date:calDate,time:document.getElementById('calNewTime').value}).then(loadCalendar);}
 function loadBookings(){var el=document.getElementById('tab-bookings');el.innerHTML='載入中…';
 api('listBookings').then(function(rows){if(rows.ok===false)return denied(el);
 var pend=rows.filter(function(r){return r.status==='pending_deposit';}).length;
