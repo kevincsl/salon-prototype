@@ -64,11 +64,13 @@ var daySlots=calSlots.filter(function(s){return s.date===calDate;})
 var times={};daySlots.forEach(function(s){times[s.time]={slot:s};});
 dayBookings.forEach(function(r){times[r.time]=times[r.time]||{};times[r.time].booking=r;});
 var timeline=Object.keys(times).sort().map(function(t){var x=times[t],r=x.booking;
+var occ=!r&&dayBookings.some(function(b){return ['pending_deposit','confirmed'].indexOf(b.status)>=0&&minsOf(t)>=minsOf(b.time)&&minsOf(t)<minsOf(b.time)+durOf(b);});
 return '<div class="card" style="display:flex;gap:14px;align-items:center">'+
-'<div style="font-size:20px;font-weight:800;color:#7a2233;min-width:64px">'+t+'</div><div style="flex:1">'+
+'<div style="font-size:18px;font-weight:800;color:#7a2233;min-width:104px">'+t+(r&&durOf(r)?'–'+endTime(t,durOf(r)):'')+'</div><div style="flex:1">'+
 (r?'<b>'+r.customer_name+'</b>・'+r.service+' <span class="tag '+(r.status==='confirmed'?'confirmed':r.status==='completed'?'confirmed':'pending')+'">'+
 ({pending_deposit:'待核訂金',confirmed:'已成立',completed:'已完成',cancelled:'取消',no_show:'未到'}[r.status]||r.status)+'</span>'+
 '<div style="color:#8a6d6d;font-size:14px">'+r.phone+'・NT$'+r.amount+'</div>'
+:occ?'<span style="color:#b06a00">已被前一筆預約占用</span>'
 :'<span style="color:#8a6d6d">'+(x.slot&&x.slot.status==='open'?'開放預約中':'已關閉')+'</span> '+
 '<button class="act ghost" style="padding:8px 14px" onclick="toggleSlotCal(\''+calDate+'\',\''+t+'\')">'+
 (x.slot&&x.slot.status==='open'?'關閉':'開放')+'</button>')+
@@ -89,6 +91,8 @@ function toggleSlotCal(d,t){api('toggleSlot',{date:d,time:t}).then(loadCalendar)
 function addSlotCal(){api('addSlot',{date:calDate,time:document.getElementById('calNewTime').value}).then(loadCalendar);}
 function endTime(t,dur){var p=t.split(':'),m=Number(p[0])*60+Number(p[1])+(Number(dur)||0);
 return ('0'+Math.floor(m/60)%24).slice(-2)+':'+('0'+m%60).slice(-2);}
+function durOf(r){return Number(r.duration_min||r.duration)||0;}
+function minsOf(t){var p=String(t).split(':');return Number(p[0])*60+Number(p[1]);}
 function loadBookings(){var el=document.getElementById('tab-bookings');el.innerHTML='載入中…';
 api('listBookings').then(function(rows){if(rows.ok===false)return denied(el);
 var pend=rows.filter(function(r){return r.status==='pending_deposit';}).length;
@@ -96,7 +100,7 @@ var conf=rows.filter(function(r){return r.status==='confirmed';}).length;
 el.innerHTML='<div class="stats"><div class="stat"><b>'+rows.length+'</b><span>總預約</span></div>'+
 '<div class="stat"><b>'+pend+'</b><span>待核訂金</span></div><div class="stat"><b>'+conf+'</b><span>已成立</span></div></div><br>'+
 (rows.slice().reverse().map(function(r){
-return '<div class="card"><div class="row"><b>'+r.date+' '+r.time+'</b><span class="tag '+
+return '<div class="card"><div class="row"><b>'+r.date+' '+r.time+(durOf(r)?'–'+endTime(r.time,durOf(r))+'（'+durOf(r)+'分鐘）':'')+'</b><span class="tag '+
 (r.status==='confirmed'?'confirmed':'pending')+'">'+(r.status==='confirmed'?'已成立':'待核訂金')+'</span></div>'+
 '<div class="row"><span>'+r.customer_name+'・'+r.phone+'</span><b>'+r.service+'</b></div>'+
 '<div class="row"><span>金額 NT$'+r.amount+'・訂金 NT$'+r.deposit_amount+'・末五碼 '+r.deposit_last5+'</span></div>'+
