@@ -31,7 +31,7 @@ label{font-size:14px;color:#8a6d6d}.hidden{display:none}
 var API_URL='https://script.google.com/macros/s/AKfycbyFIFoCpRWlLhOUEC5o5TrowL886giDdw7k_iUwW1o5deJRpdN8gx3l_4SV-JN8B6_F/exec';
 function api(a,d){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},
 body:JSON.stringify({action:a,data:d||{},adminKey:sessionStorage.getItem('adminKey')||''})}).then(function(r){return r.json();});}
-var TABS=[['calendar','日曆'],['bookings','預約'],['members','會員'],['report','報表'],['coupons','票券'],['services','服務項目'],['settings','店家設定']];
+var TABS=[['calendar','設定預約'],['bookings','預約單'],['members','會員'],['report','報表'],['coupons','票券'],['services','服務項目'],['settings','店家設定']];
 if(!sessionStorage.getItem('adminKey'))sessionStorage.setItem('adminKey',prompt('請輸入後台密碼')||'');
 document.getElementById('tabs').innerHTML=TABS.map(function(t,i){
 return '<button class="tab'+(i===0?' on':'')+'" onclick="show(\''+t[0]+'\',this)">'+t[1]+'</button>';}).join('');
