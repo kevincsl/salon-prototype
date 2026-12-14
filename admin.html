@@ -22,6 +22,7 @@ label{font-size:14px;color:#8a6d6d}.hidden{display:none}
 <section id="tab-bookings"></section>
 <section id="tab-members" class="hidden"></section>
 <section id="tab-report" class="hidden"></section>
+<section id="tab-coupons" class="hidden"></section>
 <section id="tab-services" class="hidden"></section>
 <section id="tab-slots" class="hidden"></section>
 <section id="tab-settings" class="hidden"></section>
@@ -29,14 +30,14 @@ label{font-size:14px;color:#8a6d6d}.hidden{display:none}
 var API_URL='https://script.google.com/macros/s/AKfycbyFIFoCpRWlLhOUEC5o5TrowL886giDdw7k_iUwW1o5deJRpdN8gx3l_4SV-JN8B6_F/exec';
 function api(a,d){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},
 body:JSON.stringify({action:a,data:d||{},adminKey:sessionStorage.getItem('adminKey')||''})}).then(function(r){return r.json();});}
-var TABS=[['bookings','預約'],['members','會員'],['report','報表'],['services','服務項目'],['slots','開放時段'],['settings','店家設定']];
+var TABS=[['bookings','預約'],['members','會員'],['report','報表'],['coupons','票券'],['services','服務項目'],['slots','開放時段'],['settings','店家設定']];
 if(!sessionStorage.getItem('adminKey'))sessionStorage.setItem('adminKey',prompt('請輸入後台密碼')||'');
 document.getElementById('tabs').innerHTML=TABS.map(function(t,i){
 return '<button class="tab'+(i===0?' on':'')+'" onclick="show(\''+t[0]+'\',this)">'+t[1]+'</button>';}).join('');
 function show(id,btn){TABS.forEach(function(t){document.getElementById('tab-'+t[0]).classList.toggle('hidden',t[0]!==id);});
 document.querySelectorAll('.tab').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');load(id);}
 function denied(el){sessionStorage.removeItem('adminKey');el.innerHTML='<div class="card">密碼錯誤，重新整理再試</div>';}
-function load(id){({bookings:loadBookings,members:loadMembers,report:loadReport,services:loadServices,slots:loadSlots,settings:loadSettings}[id])();}
+function load(id){({bookings:loadBookings,members:loadMembers,report:loadReport,coupons:loadCoupons,services:loadServices,slots:loadSlots,settings:loadSettings}[id])();}
 function loadBookings(){var el=document.getElementById('tab-bookings');el.innerHTML='載入中…';
 api('listBookings').then(function(rows){if(rows.ok===false)return denied(el);
 var pend=rows.filter(function(r){return r.status==='pending_deposit';}).length;
@@ -58,6 +59,9 @@ return '<div class="card"><div class="row"><b>'+r.date+' '+r.time+'</b><span cla
 });}
 function completeB(id,amount){var actual=prompt('實收金額',amount);if(actual===null)return;
 var pay=prompt('付款方式（現金/轉帳/LINE Pay/其他）','現金');if(pay===null)return;
+var code=prompt('優惠券代碼（沒有就空白）','');
+if(code){api('redeemCoupon',{code:code}).then(function(r){
+if(r.ok)alert('票券核銷：'+r.name+' 折 NT$'+r.value+'，實收請自行扣除');else alert(r.error);});}
 api('completeBooking',{bookingId:id,actualAmount:Number(actual),paymentMethod:pay}).then(loadBookings);}
 function setStatus(id,st){if(confirm('確定標記為'+(st==='cancelled'?'取消':'未到')+'？'))
 api('setBookingStatus',{bookingId:id,status:st}).then(loadBookings);}
@@ -79,8 +83,29 @@ api('listMembers').then(function(rows){if(rows.ok===false)return denied(el);
 el.innerHTML='<div class="stats"><div class="stat"><b>'+rows.length+'</b><span>會員數</span></div></div><br>'+
 (rows.map(function(m){return '<div class="card"><div class="row"><b>'+m.name+'</b><span class="tag confirmed">集點 '+(m.points||0)+'</span></div>'+
 '<div class="row"><span>手機 '+m.phone+'</span><span>來店 '+(m.visits||0)+' 次</span></div>'+
-(m.birthday?'<div class="row"><span>生日 '+String(m.birthday).slice(0,10)+'</span></div>':'')+'</div>';}).join('')||'<div class="card">尚無會員</div>');
+(m.birthday?'<div class="row"><span>生日 '+String(m.birthday).slice(0,10)+'</span></div>':'')+
+'<label>標籤</label><input id="tag_'+m.customer_id+'" value="'+(m.tags||'')+'">'+
+'<label>備註</label><input id="note_'+m.customer_id+'" value="'+(m.note||'')+'">'+
+'<button class="act ghost" onclick="saveNote(\''+m.customer_id+'\')">儲存備註</button> '+
+'<button class="act ghost" onclick="history(\''+m.phone+'\',this)">消費紀錄</button><div></div></div>';}).join('')||'<div class="card">尚無會員</div>');
 });}
+function saveNote(id){api('saveMemberNote',{customerId:id,tags:document.getElementById('tag_'+id).value,
+note:document.getElementById('note_'+id).value}).then(function(){alert('已儲存');});}
+function history(phone,btn){api('memberHistory',{phone:phone}).then(function(rows){
+btn.nextElementSibling.innerHTML=rows.map(function(r){return '<div class="row"><span>'+r.date+' '+r.service+'</span><b>'+r.status+' NT$'+(r.actual_amount||r.amount)+'</b></div>';}).join('')||'尚無紀錄';});}
+function loadCoupons(){var el=document.getElementById('tab-coupons');el.innerHTML='載入中…';
+api('listCoupons').then(function(rows){if(rows.ok===false)return denied(el);
+el.innerHTML='<div class="card"><b>發行優惠券</b><label>名稱</label><input id="cpName" placeholder="例：生日禮 100 元">'+
+'<label>折抵金額</label><input id="cpValue" type="number" value="100">'+
+'<label>指定會員手機（空白=通用碼）</label><input id="cpPhone">'+
+'<label>有效期限</label><input id="cpExp" type="date">'+
+'<button class="act" onclick="issue()">發行</button></div>'+
+rows.slice().reverse().map(function(c){return '<div class="card"><div class="row"><b>'+c.name+'</b>'+
+'<span class="tag '+(c.status==='unused'?'confirmed':'closed')+'">'+(c.status==='unused'?'未使用':'已使用')+'</span></div>'+
+'<div class="row"><span>代碼 '+c.code+'・折 NT$'+c.value+'</span><span>'+(c.member_phone||'通用')+'</span></div></div>';}).join('');});}
+function issue(){api('issueCoupon',{name:document.getElementById('cpName').value,
+value:Number(document.getElementById('cpValue').value),memberPhone:document.getElementById('cpPhone').value,
+expires:document.getElementById('cpExp').value}).then(function(r){alert('已發行，代碼 '+r.code);loadCoupons();});}
 function loadServices(){var el=document.getElementById('tab-services');el.innerHTML='載入中…';
 api('listAllServices').then(function(rows){if(rows.ok===false)return denied(el);
 el.innerHTML=rows.map(function(s,i){return '<div class="card"><div class="row"><b>'+s.name+'</b><span class="tag '+(Number(s.enabled)?'confirmed':'closed')+'">'+s.category+'</span></div>'+
