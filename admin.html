@@ -82,7 +82,9 @@ el.innerHTML='<div class="card"><div style="display:flex;justify-content:space-b
 '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">'+cells+'</div></div>'+
 '<h3 style="margin:16px 4px 10px">'+calDate+' 時段</h3>'+timeline+
 '<div class="card"><b>新增時段</b><input id="calNewTime" type="time" value="10:00">'+
-'<button class="act" onclick="addSlotCal()">新增到這天</button></div>';}
+'<button class="act" onclick="addSlotCal()">新增到這天</button> '+
+'<button class="act ghost" onclick="genSlots()">依營業時間產生整天時段</button></div>';}
+function genSlots(){api('generateSlots',{date:calDate}).then(function(r){alert('已產生 '+r.added+' 個時段');loadCalendar();});}
 function toggleSlotCal(d,t){api('toggleSlot',{date:d,time:t}).then(loadCalendar);}
 function addSlotCal(){api('addSlot',{date:calDate,time:document.getElementById('calNewTime').value}).then(loadCalendar);}
 function loadBookings(){var el=document.getElementById('tab-bookings');el.innerHTML='載入中…';
@@ -175,7 +177,7 @@ rows.map(function(s){return '<div class="card"><div class="row"><b>'+s.date+' '+
 function addSlot(){api('addSlot',{date:document.getElementById('newDate').value,time:document.getElementById('newTime').value}).then(loadSlots);}
 function toggleSlot(d,t){api('toggleSlot',{date:d,time:t}).then(loadSlots);}
 var SETKEYS=[['shop_name','店名'],['deposit_amount','訂金金額'],['bank_name','匯款銀行'],['bank_account','匯款帳號'],
-['reminder_hour','提醒時間（時）'],['cancel_free_days','免費改期天數'],['late_no_discount_min','遲到取消優惠（分）'],['late_cancel_min','遲到取消預約（分）']];
+['reminder_hour','提醒時間（時）'],['cancel_free_days','免費改期天數'],['late_no_discount_min','遲到取消優惠（分）'],['late_cancel_min','遲到取消預約（分）'],['slot_duration_min','每個時段長度（分鐘）'],['open_start','營業開始'],['open_end','營業結束']];
 function loadSettings(){var el=document.getElementById('tab-settings');el.innerHTML='載入中…';
 api('bootstrap').then(function(b){var s=b.settings;
 el.innerHTML='<div class="card">'+SETKEYS.map(function(k){
